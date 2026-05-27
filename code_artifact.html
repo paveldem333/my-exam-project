@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ООО «ВелосипедДрайв» — Панель управления</title>
+  <!-- Подключение Tailwind CSS для оформления -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased">
+
+  <!-- ========================================== -->
+  <!-- 1. ОКНО АВТОРИЗАЦИИ (ПРЕМИУМ ДИЗАЙН) -->
+  <!-- ========================================== -->
+  <div id="loginScreen" class="flex-1 flex items-center justify-center p-4 min-h-screen relative overflow-hidden bg-slate-900">
+    <div class="absolute w-96 h-96 rounded-full bg-blue-600/20 -top-10 -left-10 blur-3xl"></div>
+    <div class="absolute w-96 h-96 rounded-full bg-indigo-600/20 -bottom-10 -right-10 blur-3xl"></div>
+
+    <div class="bg-white/95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full max-w-md border border-white/20 z-10 relative">
+      <div class="flex flex-col items-center mb-6">
+        <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-white text-3xl shadow-lg shadow-blue-500/30 transform -rotate-6 hover:rotate-0 transition-transform duration-300">
+          🚲
+        </div>
+        <h2 class="text-3xl font-extrabold text-slate-900 mt-4 tracking-tight">ВелосипедДрайв</h2>
+        <p class="text-slate-500 text-sm mt-1 font-medium">Информационная система управления</p>
+      </div>
+      
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Имя пользователя (Логин)</label>
+          <input 
+            type="text" 
+            id="loginInput" 
+            required 
+            placeholder="Например: admin, manager, client"
+            class="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition duration-200"
+          >
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider">Пароль</label>
+            <span class="text-xs text-blue-600 hover:underline cursor-pointer" onclick="showCredentialsHint()">Подсказка для входа</span>
+          </div>
+          <input 
+            type="password" 
+            id="passwordInput" 
+            required 
+            placeholder="Введите ваш пароль"
+            class="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition duration-200"
+          >
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30 transition duration-200">
+          Войти в систему
+        </button>
+      </form>
+      
+      <div class="mt-6 text-center border-t border-slate-100 pt-4">
+        <button onclick="handleGuestLogin()" class="text-slate-600 hover:text-blue-600 font-semibold text-sm transition flex items-center justify-center mx-auto space-x-1">
+          <span>Войти в режиме Гостя</span>
+          <span>→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС ПРИЛОЖЕНИЯ -->
+  <!-- ========================================== -->
+  <div id="appInterface" class="hidden flex-1 flex flex-col">
+    <!-- Навигационная панель -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white text-xl shadow-md">
+            🚲
+          </div>
+          <div>
+            <span class="text-lg font-black text-slate-900 tracking-tight block">ВелосипедДрайв</span>
+            <span class="text-xs text-slate-500 font-medium block -mt-1">Склад & Заказы</span>
+          </div>
+        </div>
+
+        <!-- Переключатель вкладок -->
+        <nav class="hidden md:flex space-x-1 bg-slate-100 p-1 rounded-xl" id="navigationTabs">
+          <button onclick="switchTab('catalog')" id="tabBtn-catalog" class="px-4 py-2 text-sm font-semibold rounded-lg text-slate-700 bg-white shadow-sm transition">Каталог товаров</button>
+          <button onclick="switchTab('orders')" id="tabBtn-orders" class="px-4 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Заказы</button>
+          <button onclick="switchTab('algorithm')" id="tabBtn-algorithm" class="px-4 py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Алгоритм приложения</button>
+        </nav>
+
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center space-x-2">
+            <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+            <span class="text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full" id="userFullName">Пользователь</span>
+          </div>
+          <button 
+            onclick="handleLogout()" 
+            class="text-xs font-bold text-red-600 hover:bg-red-50 border border-red-200 px-3 py-2 rounded-xl transition"
+          >
+            Выход
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ========================================== -->
+      <!-- ВКЛАДКА АНАЛИТИКИ (ДЛЯ АДМИНА/МЕНЕДЖЕРА) -->
+      <!-- ========================================== -->
+      <section id="analyticsSection" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Всего моделей</span>
+            <h4 class="text-2xl font-bold text-slate-800 mt-1" id="statTotalModels">0</h4>
+          </div>
+          <div class="text-3xl">📦</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Общий склад</span>
+            <h4 class="text-2xl font-bold text-slate-800 mt-1" id="statTotalStock">0 шт.</h4>
+          </div>
+          <div class="text-3xl">🚲</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Дефицит (0 шт)</span>
+            <h4 class="text-2xl font-bold text-red-600 mt-1" id="statOutOfStock">0</h4>
+          </div>
+          <div class="text-3xl">⚠️</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Макс. скидка</span>
+            <h4 class="text-2xl font-bold text-indigo-600 mt-1" id="statMaxDiscount">0%</h4>
+          </div>
+          <div class="text-3xl">🔥</div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- 2. ЭКРАН КАТАЛОГА ТОВАРОВ (CATALOG VIEW) -->
+      <!-- ========================================== -->
+      <div id="catalogTabContent" class="space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between sm:items-center bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Каталог товаров</h2>
+            <p class="text-slate-500 text-sm mt-0.5">Информация об остатках велосипедов на складах</p>
+          </div>
+          <button 
+            id="btnAddProduct" 
+            onclick="openAddForm()" 
+            class="hidden bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2"
+          >
+            <span>➕ Добавить велосипед</span>
+          </button>
+        </div>
+
+        <!-- Поиск, сортировка и фильтрация -->
+        <div id="filterPanel" class="hidden bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Интерактивный Поиск</label>
+            <div class="relative">
+              <input 
+                type="text" 
+                id="searchInput" 
+                placeholder="Поиск по модели, производителю..." 
+                oninput="applyFilters()"
+                class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500"
+              >
+              <span class="absolute left-3 top-2.5 text-slate-400">🔍</span>
+            </div>
+          </div>
+          
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Сортировка</label>
+            <select id="sortField" onchange="applyFilters()" class="w-full p-2 border border-slate-200 rounded-lg text-sm outline-none bg-white">
+              <option value="name">По наименованию</option>
+              <option value="price">По итоговой цене</option>
+              <option value="stock">По остатку на складе</option>
+              <option value="discount">По размеру скидки</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Порядок</label>
+            <select id="sortOrder" onchange="applyFilters()" class="w-full p-2 border border-slate-200 rounded-lg text-sm outline-none bg-white">
+              <option value="asc">По возрастанию ↑</option>
+              <option value="desc">По убыванию ↓</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Размер скидки</label>
+            <select id="discountFilter" onchange="applyFilters()" class="w-full p-2 border border-slate-200 rounded-lg text-sm outline-none bg-white">
+              <option value="all">Все диапазоны</option>
+              <option value="0-11">0% – 11.99%</option>
+              <option value="12-18">12% – 18.99%</option>
+              <option value="19">19% и более</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="text-sm text-slate-500 text-right font-medium" id="counterLabel">
+          Отображено: 0 из 0
+        </div>
+
+        <!-- Контейнер карточек товаров -->
+        <div id="productsList" class="space-y-4">
+          <!-- Рендерится через JS -->
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- 3. ЭКРАН ЗАКАЗОВ (ORDERS VIEW) -->
+      <!-- ========================================== -->
+      <div id="ordersTabContent" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex justify-between items-center">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Управление Заказами</h2>
+            <p class="text-slate-500 text-sm mt-0.5">Список оформленных заказов клиентов и статусы доставки</p>
+          </div>
+          <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1.5 rounded-full" id="ordersCountLabel">Всего заказов: 0</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto scrollbar-thin">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="p-4">ID Заказа</th>
+                  <th class="p-4">Дата оформления</th>
+                  <th class="p-4">Клиент</th>
+                  <th class="p-4">Состав заказа</th>
+                  <th class="p-4">Итоговая стоимость</th>
+                  <th class="p-4">Статус</th>
+                  <th class="p-4 text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody" class="divide-y divide-slate-100 text-sm text-slate-700">
+                <!-- Заказы рендерятся через JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- 4. ЭКРАН БЛОК-СХЕМЫ АЛГОРИТМА ПО ГОСТ (ALGORITHM VIEW) -->
+      <!-- ========================================== -->
+      <div id="algorithmTabContent" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+          <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Алгоритм разработки приложения по ГОСТ 19.701-90</h2>
+          <p class="text-slate-500 text-sm mt-0.5">Интерактивная блок-схема жизненного цикла авторизации и валидации данных</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center">
+          <div class="w-full max-w-3xl overflow-auto scrollbar-thin py-4">
+            <svg viewBox="0 0 600 800" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="200" y="20" width="200" height="50" rx="25" fill="#3B82F6" />
+              <text x="300" y="52" fill="white" font-size="14" font-weight="bold" text-anchor="middle">НАЧАЛО РАБОТЫ</text>
+              <line x1="300" y1="70" x2="300" y2="110" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)" />
+
+              <polygon points="180,110 440,110 420,160 160,160" fill="#10B981" />
+              <text x="300" y="142" fill="white" font-size="13" font-weight="bold" text-anchor="middle">Ввод Логина и Пароля / Гость</text>
+              <line x1="300" y1="160" x2="300" y2="200" stroke="#64748B" stroke-width="2" />
+
+              <polygon points="300,200 420,250 300,300 180,250" fill="#F59E0B" />
+              <text x="300" y="248" fill="white" font-size="12" font-weight="bold" text-anchor="middle">Вход успешен?</text>
+              <text x="300" y="265" fill="white" font-size="11" text-anchor="middle">(или роль Гостя)</text>
+              
+              <line x1="420" y1="250" x2="480" y2="250" stroke="#EF4444" stroke-width="2" />
+              <line x1="480" y1="250" x2="480" y2="135" stroke="#EF4444" stroke-width="2" />
+              <line x1="480" y1="135" x2="440" y2="135" stroke="#EF4444" stroke-width="2" />
+              <text x="495" y="190" fill="#EF4444" font-size="12" font-weight="bold">Нет (Ошибка)</text>
+
+              <line x1="300" y1="300" x2="300" y2="340" stroke="#10B981" stroke-width="2" />
+              <text x="315" y="325" fill="#10B981" font-size="12" font-weight="bold">Да</text>
+
+              <rect x="180" y="340" width="240" height="60" rx="8" fill="#6366F1" />
+              <text x="300" y="368" fill="white" font-size="13" font-weight="bold" text-anchor="middle">Определение Роли</text>
+              <text x="300" y="388" fill="white" font-size="11" text-anchor="middle">(Админ, Менеджер, Клиент, Гость)</text>
+              <line x1="300" y1="400" x2="300" y2="440" stroke="#64748B" stroke-width="2" />
+
+              <rect x="180" y="440" width="240" height="60" rx="8" fill="#8B5CF6" />
+              <text x="300" y="468" fill="white" font-size="13" font-weight="bold" text-anchor="middle">Рендеринг списка товаров</text>
+              <text x="300" y="488" fill="white" font-size="11" text-anchor="middle">с подсветкой скидок & остатков</text>
+              <line x1="300" y1="500" x2="300" y2="540" stroke="#64748B" stroke-width="2" />
+
+              <polygon points="300,540 430,590 300,640 170,590" fill="#EC4899" />
+              <text x="300" y="588" fill="white" font-size="12" font-weight="bold" text-anchor="middle">Редактирование / Добавление?</text>
+              <text x="300" y="605" fill="white" font-size="11" text-anchor="middle">(Только для Админа)</text>
+
+              <line x1="430" y1="590" x2="490" y2="590" stroke="#10B981" stroke-width="2" />
+              <line x1="490" y1="590" x2="490" y2="670" stroke="#10B981" stroke-width="2" />
+              <rect x="380" y="670" width="220" height="50" rx="8" fill="#06B6D4" />
+              <text x="490" y="692" fill="white" font-size="12" font-weight="bold" text-anchor="middle">Валидация: Цена >= 0</text>
+              <text x="490" y="708" fill="white" font-size="10" text-anchor="middle">Количество >= 0, Скидка 0-100%</text>
+
+              <line x1="300" y1="640" x2="300" y2="740" stroke="#64748B" stroke-width="2" />
+
+              <line x1="380" y1="695" x2="300" y2="695" stroke="#64748B" stroke-width="2" />
+
+              <rect x="200" y="740" width="200" height="50" rx="25" fill="#EF4444" />
+              <text x="300" y="772" fill="white" font-size="14" font-weight="bold" text-anchor="middle">ВЫХОД / КОНЕЦ</text>
+
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B" />
+                </marker>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- ФОРМА ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ ТОВАРА -->
+      <!-- ========================================== -->
+      <div id="formView" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-xl max-w-4xl mx-auto fade-in">
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+          <div>
+            <h2 id="formTitle" class="text-2xl font-black text-slate-900 tracking-tight">Добавление товара</h2>
+            <p class="text-xs text-slate-500 font-medium">Заполните поля, соблюдая правила валидации</p>
+          </div>
+          <button onclick="closeForm()" class="text-slate-500 hover:text-slate-800 font-bold text-sm">← НАЗАД К СПИСКУ</button>
+        </div>
+
+        <form id="productForm" onsubmit="saveProduct(event)" class="space-y-6">
+          <input type="hidden" id="formProductId">
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Левая колонка -->
+            <div class="space-y-4">
+              <div id="idFieldContainer" class="hidden">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">ID товара (Только чтение)</label>
+                <input type="text" id="formProductReadId" readonly class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-400 cursor-not-allowed">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Наименование товара *</label>
+                <input type="text" id="formName" required class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Категория товара *</label>
+                <select id="formCategory" class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none bg-white"></select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Производитель *</label>
+                <input type="text" id="formManufacturer" required class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/25">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Поставщик *</label>
+                <select id="formProvider" class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none bg-white"></select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Описание товара</label>
+                <textarea id="formDescription" rows="3" class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none resize-none focus:ring-2 focus:ring-blue-500/25"></textarea>
+              </div>
+            </div>
+
+            <!-- Правая колонка -->
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Цена (₽) *</label>
+                  <input type="number" id="formPrice" step="0.01" min="0" required class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/25">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Действующая скидка (%) *</label>
+                  <input type="number" id="formDiscount" min="0" max="100" required class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/25">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">На складе *</label>
+                  <input type="number" id="formStock" min="0" required class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/25">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Ед. измерения</label>
+                  <input type="text" id="formUnit" value="шт." class="w-full mt-1.5 p-2.5 border border-slate-200 rounded-xl outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Изображение товара</label>
+                <div class="mt-2 border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center bg-slate-50">
+                  <div class="w-24 h-16 mx-auto mb-2 bg-slate-100 rounded-lg flex items-center justify-center border border-slate-200/50" id="formImgPreviewContainer">
+                    <span class="text-[10px] text-slate-400">picture.png</span>
+                  </div>
+                  <span id="imgStatus" class="text-xs text-slate-500 block mb-2">Заглушка (picture.png)</span>
+                  <input type="file" id="formImageFile" accept="image/*" onchange="handleImageChange(event)" class="text-xs text-slate-500 mx-auto">
+                  <p class="text-[10px] text-slate-400 mt-2">Рекомендуемое ограничение по ТЗ: 300x200 пикселей</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end space-x-3 pt-4 border-t border-slate-100">
+            <button type="button" onclick="closeForm()" class="px-6 py-2.5 border border-slate-200 rounded-xl text-slate-700 hover:bg-slate-50 font-semibold transition">Отмена</button>
+            <button type="submit" class="px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold shadow-md transition">Сохранить велосипед</button>
+          </div>
+        </form>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- КРАСИВЫЙ КАСУТОМНЫЙ ДИАЛОГ (MESSAGE BOX) -->
+  <!-- ========================================== -->
+  <div id="customModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 fade-in">
+      <div class="p-4 border-b flex items-center space-x-3" id="modalHeader">
+        <span class="text-2xl" id="modalIcon">⚠️</span>
+        <h3 class="text-lg font-black text-slate-900 tracking-tight" id="modalTitle">Внимание</h3>
+      </div>
+      <div class="p-6 text-slate-600 text-sm leading-relaxed" id="modalMessage">
+        Текст сообщения.
+      </div>
+      <div class="p-4 border-t border-slate-100 flex justify-end space-x-2 bg-slate-50" id="modalButtons">
+        <button id="modalBtnCancel" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold transition">Отмена</button>
+        <button id="modalBtnConfirm" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition">ОК</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT: ДИНАМИКА, ИЗОБРАЖЕНИЯ И ЛОГИКА -->
+  <!-- ========================================== -->
+  <script>
+    // Идентификаторы типов для внутренней отрисовки чистых векторных SVG
+    const BIKE_ICONS = {
+      mountain: `<svg class="w-full h-full p-2 text-blue-600" viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="25" cy="40" r="12" stroke="#1e293b" stroke-width="3"/><circle cx="75" cy="40" r="12" stroke="#1e293b" stroke-width="3"/><path d="M25 40 L45 20 L65 20 L75 40 M25 40 L50 40 L65 20 M45 20 L50 40" stroke="currentColor"/><path d="M45 20 L40 12 L30 12" stroke="#64748b"/><path d="M65 20 L68 12 L75 12" stroke="#1e293b"/><path d="M50 40 L48 45 L52 45 Z" fill="#1e293b"/></svg>`,
+      city: `<svg class="w-full h-full p-2 text-emerald-600" viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="25" cy="40" r="12" stroke="#1e293b" stroke-width="3"/><circle cx="75" cy="40" r="12" stroke="#1e293b" stroke-width="3"/><path d="M25 40 Q45 42 65 25 M65 25 L75 40 M25 40 L48 20 L65 25 M48 20 L45 12" stroke="currentColor"/><path d="M45 12 L38 15" stroke="#1e293b"/><path d="M65 25 L68 14 L75 16" stroke="#1e293b"/></svg>`,
+      kids: `<svg class="w-full h-full p-2 text-amber-500" viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="28" cy="42" r="10" stroke="#1e293b" stroke-width="3"/><circle cx="72" cy="42" r="10" stroke="#1e293b" stroke-width="3"/><path d="M28 42 L46 25 L62 25 L72 42 M28 42 L48 42 L62 25" stroke="currentColor"/><path d="M46 25 L44 16 L36 16" stroke="#1e293b"/><path d="M62 25 L64 16 L70 16" stroke="#1e293b"/></svg>`,
+      electric: `<svg class="w-full h-full p-2 text-violet-600" viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="25" cy="40" r="12" stroke="#1e293b" stroke-width="3"/><circle cx="75" cy="40" r="12" stroke="#1e293b" stroke-width="3"/><path d="M25 40 L45 20 L65 20 L75 40 M25 40 L50 40 L65 20" stroke="currentColor"/><rect x="42" y="28" width="14" height="10" rx="2" fill="#f59e0b" stroke="#1e293b"/><path d="M40 15 L32 15" stroke="#1e293b"/><path d="M65 20 L68 12 L74 12" stroke="#1e293b"/></svg>`
+    };
+
+    // Данные учетных записей (ФИО админа: Демонов П.И.)
+    const USERS = [
+      { login: 'admin', password: 'admin', fullName: 'Демонов П.И. (Администратор)', role: 'admin' },
+      { login: 'manager', password: 'manager', fullName: 'Петров П.П. (Менеджер)', role: 'manager' },
+      { login: 'client', password: 'client', fullName: 'Сидоров С.С. (Клиент)', role: 'client' },
+    ];
+
+    const CATEGORIES = ['Горные велосипеды', 'Городские велосипеды', 'Детские велосипеды', 'Электровелосипеды'];
+    const PROVIDERS = ['ООО ВелоОпт', 'ЗАО БайкПром', 'ИП ДоставкаПлюс'];
+
+    // Базовые товары
+    let products = [
+      { id: 1, name: 'Stels Navigator 500 MD', category: 'Горные велосипеды', description: 'Горный велосипед начального уровня. Идеален для лесных прогулок и пересеченной местности. Оснащен дисковыми тормозами.', manufacturer: 'Stels', provider: 'ООО ВелоОпт', price: 16800.00, unit: 'шт.', stock: 12, discount: 5, iconType: 'mountain', customImage: '' },
+      { id: 2, name: 'Forward Sporting 29 2.0', category: 'Городские велосипеды', description: 'Городской велосипед с накатистыми колесами 29 дюймов. Отличная амортизация и удобная посадка.', manufacturer: 'Forward', provider: 'ЗАО БайкПром', price: 19400.00, unit: 'шт.', stock: 0, discount: 0, iconType: 'city', customImage: '' },
+      { id: 3, name: 'Merida Matts J20 Cool', category: 'Детские велосипеды', description: 'Легкий подростковый велосипед с ярким дизайном. Разработан специально с учетом детской анатомии.', manufacturer: 'Merida', provider: 'ООО ВелоОпт', price: 24500.00, unit: 'шт.', stock: 5, discount: 20, iconType: 'kids', customImage: '' },
+      { id: 4, name: 'Cube Aim Pro Hybrid', category: 'Электровелосипеды', description: 'Электровелосипед премиум-класса с мощным встроенным аккумулятором и ассистентом педалирования.', manufacturer: 'Cube', provider: 'ИП ДоставкаПлюс', price: 112000.00, unit: 'шт.', stock: 3, discount: 16, iconType: 'electric', customImage: '' },
+      { id: 5, name: 'Stels Pilot 410 Fold', category: 'Городские велосипеды', description: 'Классический складной городской велосипед. Удобно перевозить в багажнике и хранить на балконе.', manufacturer: 'Stels', provider: 'ООО ВелоОпт', price: 10500.00, unit: 'шт.', stock: 18, discount: 10, iconType: 'city', customImage: '' }
+    ];
+
+    let orders = [
+      { id: 101, date: '2026-05-15 14:32', client: 'Сидоров С.С.', items: 'Stels Navigator 500 MD (1 шт)', total: 15960.00, status: 'Доставлен' },
+      { id: 102, date: '2026-05-26 09:15', client: 'Кузнецов А.П.', items: 'Cube Aim Pro Hybrid (1 шт)', total: 94080.00, status: 'В обработке' }
+    ];
+
+    const ORDERED_PRODUCT_IDS = [1, 4];
+
+    let currentUser = null;
+    let selectedImageBase64 = '';
+    let currentActiveTab = 'catalog';
+
+    function openModal(title, text, type = 'info', onConfirm = null) {
+      const modal = document.getElementById('customModal');
+      const mTitle = document.getElementById('modalTitle');
+      const mText = document.getElementById('modalMessage');
+      const mIcon = document.getElementById('modalIcon');
+      const btnConfirm = document.getElementById('modalBtnConfirm');
+      const btnCancel = document.getElementById('modalBtnCancel');
+
+      mTitle.innerText = title;
+      mText.innerText = text;
+
+      if (type === 'error') {
+        mIcon.innerText = '❌';
+        document.getElementById('modalHeader').className = 'p-4 border-b flex items-center space-x-3 bg-red-50 text-red-700';
+      } else if (type === 'warning') {
+        mIcon.innerText = '⚠️';
+        document.getElementById('modalHeader').className = 'p-4 border-b flex items-center space-x-3 bg-yellow-50 text-yellow-700';
+      } else {
+        mIcon.innerText = 'ℹ️';
+        document.getElementById('modalHeader').className = 'p-4 border-b flex items-center space-x-3 bg-blue-50 text-blue-700';
+      }
+
+      modal.classList.remove('hidden');
+
+      if (onConfirm) {
+        btnCancel.classList.remove('hidden');
+        btnCancel.onclick = () => { modal.classList.add('hidden'); };
+        btnConfirm.onclick = () => {
+          onConfirm();
+          modal.classList.add('hidden');
+        };
+      } else {
+        btnCancel.classList.add('hidden');
+        btnConfirm.onclick = () => { modal.classList.add('hidden'); };
+      }
+    }
+
+    function showCredentialsHint() {
+      openModal(
+        'Данные для входа',
+        'Администратор:\nЛогин: admin | Пароль: admin\n\nМенеджер:\nЛогин: manager | Пароль: manager\n\nКлиент:\nЛогин: client | Пароль: client',
+        'info'
+      );
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const loginVal = document.getElementById('loginInput').value.trim();
+      const passVal = document.getElementById('passwordInput').value.trim();
+
+      const user = USERS.find(u => u.login === loginVal && u.password === passVal);
+      if (user) {
+        currentUser = user;
+        enterSystem();
+      } else {
+        openModal('Ошибка входа', 'Вы ввели неверные данные! Проверьте логин/пароль.', 'error');
+      }
+    }
+
+    function handleGuestLogin() {
+      currentUser = { role: 'guest', fullName: 'Гость системы' };
+      enterSystem();
+    }
+
+    function switchTab(tabId) {
+      currentActiveTab = tabId;
+      
+      const tabs = ['catalog', 'orders', 'algorithm'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tabBtn-${t}`);
+        const content = document.getElementById(`${t}TabContent`);
+
+        if (t === tabId) {
+          if (btn) btn.className = "px-4 py-2 text-sm font-semibold rounded-lg text-slate-900 bg-white shadow-sm transition";
+          if (content) content.classList.remove('hidden');
+        } else {
+          if (btn) btn.className = "px-4 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition";
+          if (content) content.classList.add('hidden');
+        }
+      });
+
+      if (tabId === 'orders') {
+        renderOrders();
+      }
+    }
+
+    function enterSystem() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appInterface').classList.remove('hidden');
+      document.getElementById('userFullName').innerText = currentUser.fullName;
+
+      const tabOrders = document.getElementById('tabBtn-orders');
+      const analyticsSec = document.getElementById('analyticsSection');
+
+      if (currentUser.role === 'admin' || currentUser.role === 'manager') {
+        if (tabOrders) tabOrders.classList.remove('hidden');
+        analyticsSec.classList.remove('hidden');
+        document.getElementById('filterPanel').classList.remove('hidden');
+      } else {
+        if (tabOrders) tabOrders.classList.add('hidden');
+        analyticsSec.classList.add('hidden');
+        document.getElementById('filterPanel').classList.add('hidden');
+      }
+
+      const btnAddProduct = document.getElementById('btnAddProduct');
+      if (currentUser.role === 'admin') {
+        btnAddProduct.classList.remove('hidden');
+      } else {
+        btnAddProduct.classList.add('hidden');
+      }
+
+      switchTab('catalog');
+      updateAnalytics();
+      applyFilters();
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('appInterface').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginInput').value = '';
+      document.getElementById('passwordInput').value = '';
+    }
+
+    function updateAnalytics() {
+      document.getElementById('statTotalModels').innerText = products.length;
+      const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
+      document.getElementById('statTotalStock').innerText = `${totalStock} шт.`;
+      
+      const outOfStock = products.filter(p => p.stock === 0).length;
+      document.getElementById('statOutOfStock').innerText = outOfStock;
+
+      const maxDiscount = products.reduce((max, p) => p.discount > max ? p.discount : max, 0);
+      document.getElementById('statMaxDiscount').innerText = `${maxDiscount}%`;
+    }
+
+    function applyFilters() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const sortField = document.getElementById('sortField').value;
+      const sortOrder = document.getElementById('sortOrder').value;
+      const discountFilter = document.getElementById('discountFilter').value;
+
+      let list = [...products];
+
+      if (currentUser.role === 'admin' || currentUser.role === 'manager') {
+        if (search) {
+          list = list.filter(p => 
+            p.name.toLowerCase().includes(search) || 
+            p.description.toLowerCase().includes(search) ||
+            p.manufacturer.toLowerCase().includes(search)
+          );
+        }
+
+        if (discountFilter !== 'all') {
+          list = list.filter(p => {
+            if (discountFilter === '0-11') return p.discount >= 0 && p.discount < 12;
+            if (discountFilter === '12-18') return p.discount >= 12 && p.discount < 19;
+            if (discountFilter === '19') return p.discount >= 19;
+            return true;
+          });
+        }
+
+        list.sort((a, b) => {
+          let valA = a[sortField];
+          let valB = b[sortField];
+
+          if (sortField === 'price') {
+            valA = a.price - (a.price * (a.discount / 100));
+            valB = b.price - (b.price * (b.discount / 100));
+          }
+
+          if (typeof valA === 'string') {
+            return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+          } else {
+            return sortOrder === 'asc' ? valA - valB : valB - valA;
+          }
+        });
+      }
+
+      renderCatalog(list);
+    }
+
+    function renderCatalog(list) {
+      const container = document.getElementById('productsList');
+      container.innerHTML = '';
+
+      document.getElementById('counterLabel').innerText = `Отображено: ${list.length} из ${products.length}`;
+
+      list.forEach(p => {
+        const hasDiscount = p.discount > 0;
+        const finalPrice = p.price - (p.price * (p.discount / 100));
+        const isOutOfStock = p.stock === 0;
+        const isHighDiscount = p.discount > 15;
+
+        let cardBg = "bg-white text-slate-800 border-slate-200";
+        let titleColor = "text-slate-900";
+        let subtitleColor = "text-slate-500";
+        let badgeColor = "bg-blue-100 text-blue-800";
+
+        if (isOutOfStock) {
+          cardBg = "bg-slate-200 text-slate-600 border-slate-300 opacity-80";
+          titleColor = "text-slate-600";
+          subtitleColor = "text-slate-500";
+          badgeColor = "bg-slate-300 text-slate-700";
+        } else if (isHighDiscount) {
+          cardBg = "bg-[#483D8B] text-white border-transparent shadow-indigo-900/10";
+          titleColor = "text-white";
+          subtitleColor = "text-slate-200";
+          badgeColor = "bg-indigo-900/50 text-white";
+        }
+
+        const canEdit = currentUser.role === 'admin';
+
+        const card = document.createElement('div');
+        card.className = `${cardBg} flex flex-col md:flex-row border rounded-2xl p-5 gap-5 relative transition-all duration-300 hover:shadow-lg`;
+        
+        if (canEdit) {
+          card.classList.add('hover:border-blue-400', 'cursor-pointer');
+          card.onclick = () => openEditForm(p.id);
+        }
+
+        // Отрисовка фото: если загружено кастомное, выводим тег img. Иначе — готовый интерактивный вектор SVG
+        let imageMarkup = '';
+        if (p.customImage) {
+          imageMarkup = `<img src="${p.customImage}" class="w-full h-full object-cover p-1 rounded-lg">`;
+        } else if (BIKE_ICONS[p.iconType]) {
+          imageMarkup = BIKE_ICONS[p.iconType];
+        } else {
+          imageMarkup = `<span class="text-[10px] text-slate-400">picture.png</span>`;
+        }
+
+        card.innerHTML = `
+          <!-- Блок изображения -->
+          <div class="w-full md:w-44 h-32 bg-white rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden border border-slate-200/50">
+            ${imageMarkup}
+          </div>
+
+          <!-- Описание и свойства -->
+          <div class="flex-1 space-y-2">
+            <div class="flex justify-between items-start gap-4">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider ${badgeColor} px-2.5 py-1 rounded-full">${p.category}</span>
+                <h4 class="text-xl font-extrabold mt-1.5 ${titleColor}">${p.name}</h4>
+              </div>
+              <div class="text-right">
+                ${hasDiscount ? `
+                  <span class="line-through text-red-500 font-bold text-xs">${p.price.toFixed(2)} ₽</span>
+                  <div class="text-2xl font-black ${isHighDiscount && !isOutOfStock ? 'text-white' : 'text-slate-900'}">${finalPrice.toFixed(2)} ₽</div>
+                ` : `
+                  <div class="text-2xl font-black ${titleColor}">${p.price.toFixed(2)} ₽</div>
+                `}
+              </div>
+            </div>
+
+            <p class="text-sm leading-relaxed">${p.description || 'Описание велосипеда не добавлено.'}</p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 text-xs border-t border-slate-100/50">
+              <div><span class="font-semibold block ${subtitleColor}">Производитель</span><strong class="${titleColor}">${p.manufacturer}</strong></div>
+              <div><span class="font-semibold block ${subtitleColor}">Поставщик</span><strong class="${titleColor}">${p.provider}</strong></div>
+              <div><span class="font-semibold block ${subtitleColor}">На складе</span><strong class="${titleColor}">${isOutOfStock ? 'Отсутствует' : `${p.stock} ${p.unit}`}</strong></div>
+              <div><span class="font-semibold block ${subtitleColor}">Скидка</span><strong class="${titleColor}">${p.discount}%</strong></div>
+            </div>
+          </div>
+
+          <!-- Кнопки действий Администратора -->
+          ${canEdit ? `
+            <div class="absolute top-4 right-4 flex space-x-1.5" onclick="event.stopPropagation()">
+              <button onclick="openEditForm(${p.id})" class="p-2 bg-white text-slate-800 rounded-lg shadow-sm border border-slate-200 hover:bg-slate-50 transition">✏️ Изменить</button>
+              <button onclick="deleteProduct(${p.id})" class="p-2 bg-white text-red-600 rounded-lg shadow-sm border border-slate-200 hover:bg-red-50 transition">🗑️</button>
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function initFormFields() {
+      const cat = document.getElementById('formCategory');
+      cat.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const prov = document.getElementById('formProvider');
+      prov.innerHTML = PROVIDERS.map(p => `<option value="${p}">${p}</option>`).join('');
+    }
+
+    function openAddForm() {
+      document.getElementById('catalogTabContent').classList.add('hidden');
+      document.getElementById('formView').classList.remove('hidden');
+
+      document.getElementById('formTitle').innerText = 'Новый велосипед';
+      document.getElementById('productForm').reset();
+      document.getElementById('formProductId').value = '';
+      document.getElementById('idFieldContainer').classList.add('hidden');
+      document.getElementById('imgStatus').innerText = 'Заглушка (picture.png)';
+      document.getElementById('formImgPreviewContainer').innerHTML = `<span class="text-[10px] text-slate-400">picture.png</span>`;
+      selectedImageBase64 = '';
+
+      initFormFields();
+    }
+
+    function openEditForm(id) {
+      const p = products.find(item => item.id === id);
+      if (!p) return;
+
+      document.getElementById('catalogTabContent').classList.add('hidden');
+      document.getElementById('formView').classList.remove('hidden');
+
+      document.getElementById('formTitle').innerText = 'Редактирование велосипеда';
+      document.getElementById('idFieldContainer').classList.remove('hidden');
+
+      initFormFields();
+
+      document.getElementById('formProductId').value = p.id;
+      document.getElementById('formProductReadId').value = p.id;
+      document.getElementById('formName').value = p.name;
+      document.getElementById('formCategory').value = p.category;
+      document.getElementById('formManufacturer').value = p.manufacturer;
+      document.getElementById('formProvider').value = p.provider;
+      document.getElementById('formDescription').value = p.description;
+      document.getElementById('formPrice').value = p.price;
+      document.getElementById('formDiscount').value = p.discount;
+      document.getElementById('formStock').value = p.stock;
+      document.getElementById('formUnit').value = p.unit;
+
+      const previewContainer = document.getElementById('formImgPreviewContainer');
+      if (p.customImage) {
+        previewContainer.innerHTML = `<img src="${p.customImage}" class="w-full h-full object-cover rounded">`;
+        document.getElementById('imgStatus').innerText = 'Пользовательское изображение';
+        selectedImageBase64 = p.customImage;
+      } else if (BIKE_ICONS[p.iconType]) {
+        previewContainer.innerHTML = BIKE_ICONS[p.iconType];
+        document.getElementById('imgStatus').innerText = 'Системный шаблон';
+        selectedImageBase64 = '';
+      } else {
+        previewContainer.innerHTML = `<span class="text-[10px] text-slate-400">picture.png</span>`;
+        document.getElementById('imgStatus').innerText = 'Заглушка (picture.png)';
+        selectedImageBase64 = '';
+      }
+    }
+
+    function closeForm() {
+      document.getElementById('formView').classList.add('hidden');
+      document.getElementById('catalogTabContent').classList.remove('hidden');
+    }
+
+    function handleImageChange(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          selectedImageBase64 = evt.target.result;
+          document.getElementById('formImgPreviewContainer').innerHTML = `<img src="${selectedImageBase64}" class="w-full h-full object-cover rounded">`;
+          document.getElementById('imgStatus').innerText = 'Выбрано новое фото';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+
+      const idVal = document.getElementById('formProductId').value;
+      const price = parseFloat(document.getElementById('formPrice').value);
+      const discount = parseInt(document.getElementById('formDiscount').value);
+      const stock = parseInt(document.getElementById('formStock').value);
+
+      if (price < 0) {
+        openModal('Ошибка валидации', 'Стоимость велосипеда не может быть отрицательной!', 'error');
+        return;
+      }
+      if (stock < 0) {
+        openModal('Ошибка валидации', 'Остаток на складе не может быть отрицательным!', 'error');
+        return;
+      }
+      if (discount < 0 || discount > 100) {
+        openModal('Ошибка валидации', 'Размер скидки должен быть в диапазоне от 0 до 100%!', 'error');
+        return;
+      }
+
+      // Определение иконки на случай смены категории
+      const category = document.getElementById('formCategory').value;
+      let calculatedIcon = 'city';
+      if (category === 'Горные велосипеды') calculatedIcon = 'mountain';
+      else if (category === 'Детские велосипеды') calculatedIcon = 'kids';
+      else if (category === 'Электровелосипеды') calculatedIcon = 'electric';
+
+      const pData = {
+        name: document.getElementById('formName').value.trim(),
+        category: category,
+        manufacturer: document.getElementById('formManufacturer').value.trim(),
+        provider: document.getElementById('formProvider').value,
+        description: document.getElementById('formDescription').value.trim(),
+        price: price,
+        discount: discount,
+        stock: stock,
+        unit: document.getElementById('formUnit').value.trim() || 'шт.',
+        iconType: calculatedIcon,
+        customImage: selectedImageBase64
+      };
+
+      if (idVal) {
+        const index = products.findIndex(item => item.id === parseInt(idVal));
+        if (index !== -1) {
+          products[index] = { ...products[index], ...pData };
+          openModal('Успешно', 'Данные велосипеда сохранены.', 'info');
+        }
+      } else {
+        const nextId = products.reduce((max, item) => item.id > max ? item.id : max, 0) + 1;
+        products.push({ id: nextId, ...pData });
+        openModal('Успешно', `Добавлен велосипед с ID: ${nextId}`, 'info');
+      }
+
+      closeForm();
+      updateAnalytics();
+      applyFilters();
+    }
+
+    function deleteProduct(id) {
+      if (ORDERED_PRODUCT_IDS.includes(id)) {
+        openModal(
+          'Запрет удаления',
+          'Этот велосипед в данный момент числится в активных заказах клиентов!\nУдаление запрещено.',
+          'error'
+        );
+        return;
+      }
+
+      openModal(
+        'Подтверждение операции',
+        'Вы собираетесь навсегда удалить этот велосипед из базы данных.\nВы уверены в своем решении?',
+        'warning',
+        () => {
+          products = products.filter(item => item.id !== id);
+          updateAnalytics();
+          applyFilters();
+          openModal('Выполнено', 'Товар успешно удален.', 'info');
+        }
+      );
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById('ordersTableBody');
+      tbody.innerHTML = '';
+      
+      document.getElementById('ordersCountLabel').innerText = `Всего заказов: ${orders.length}`;
+
+      orders.forEach(o => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition animate-fade-in";
+        tr.innerHTML = `
+          <td class="p-4 font-bold text-slate-900">#${o.id}</td>
+          <td class="p-4">${o.date}</td>
+          <td class="p-4 font-semibold">${o.client}</td>
+          <td class="p-4 text-xs italic">${o.items}</td>
+          <td class="p-4 font-bold text-slate-800">${o.total.toFixed(2)} ₽</td>
+          <td class="p-4">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${o.status === 'Доставлен' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${o.status}
+            </span>
+          </td>
+          <td class="p-4 text-right">
+            ${currentUser.role === 'admin' ? `
+              <button onclick="deleteOrder(${o.id})" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1 rounded-lg border border-red-200 transition">
+                Удалить
+              </button>
+            ` : '<span class="text-xs text-slate-400">Нет прав</span>'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function deleteOrder(id) {
+      openModal(
+        'Удаление заказа',
+        `Вы собираетесь аннулировать заказ #${id}.\nПодтвердить операцию?`,
+        'warning',
+        () => {
+          orders = orders.filter(o => o.id !== id);
+          renderOrders();
+          openModal('Успешно', 'Заказ удален.', 'info');
+        }
+      );
+    }
+  </script>
+</body>
+</html>
